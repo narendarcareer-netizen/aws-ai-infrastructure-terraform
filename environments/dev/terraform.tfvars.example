@@ -1,0 +1,5 @@
+# Copy to terraform.tfvars and adjust. All values have defaults; this file
+# only needs the ones you want to change.
+region                = "us-east-1"
+cluster_name          = "ai-platform-dev"
+enable_gpu_node_group = false # true when you start Project 3 (vLLM on GPU)
