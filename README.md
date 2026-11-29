@@ -110,7 +110,7 @@ first, uncomment the backend block, and run `terraform init -migrate-state`.
 No AWS account needed — the VPC module tests run against a mocked provider:
 
 ```bash
-make test       # terraform test: 4 passed (subnets, CIDRs, EKS tags, NAT)
+make test       # terraform test: 7 passed (subnets, CIDRs, EKS tags, NAT modes, retention)
 make validate   # terraform init -backend=false + validate
 make fmt        # terraform fmt -recursive
 ```
@@ -132,8 +132,10 @@ unit tests on every push.
 
 - `terraform fmt -check -recursive`: clean.
 - `terraform validate` (dev environment, `-backend=false`): **Success**.
-- `terraform test` (VPC module, mocked AWS provider): **4 passed** —
-  subnet counts, CIDR layout, EKS discovery tags, single-NAT default.
+- `terraform test` (VPC module, mocked AWS provider): **7 passed** —
+  subnet counts, CIDR layout, EKS discovery tags, single-NAT default,
+  per-AZ NAT mode, `az_count=2` layout, flow-log retention
+  (`flow_log_retention_days`, default 30).
 - Example workload YAML: parsed and checked (Namespace, ServiceAccount,
   Deployment, Service).
 - `terraform plan` / `apply` were **not** run in this environment (no AWS
