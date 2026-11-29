@@ -114,7 +114,7 @@ resource "aws_route_table_association" "private" {
 # when a pod cannot reach an AWS API or an image pull fails.
 resource "aws_cloudwatch_log_group" "flow_logs" {
   name              = "/aws/vpc/flow-logs/${var.name}"
-  retention_in_days = 30
+  retention_in_days = var.flow_log_retention_days
 
   tags = var.tags
 }

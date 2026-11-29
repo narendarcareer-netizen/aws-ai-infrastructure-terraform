@@ -31,6 +31,18 @@ variable "single_nat_gateway" {
   default     = true
 }
 
+variable "flow_log_retention_days" {
+  description = "Days to keep VPC flow logs in CloudWatch. 30 is plenty for dev debugging; production/compliance setups often need 90+."
+  type        = number
+  default     = 30
+
+  validation {
+    # CloudWatch only accepts this fixed set of retention values.
+    condition     = contains([1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1827, 3653], var.flow_log_retention_days)
+    error_message = "flow_log_retention_days must be a CloudWatch-supported value (1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, ...)."
+  }
+}
+
 variable "tags" {
   description = "Tags applied to every resource"
   type        = map(string)
