@@ -63,3 +63,52 @@ run "single_nat_gateway_by_default" {
     error_message = "dev default is a single shared NAT gateway"
   }
 }
+
+run "per_az_nat_gateways_when_single_disabled" {
+  command = plan
+
+  variables {
+    single_nat_gateway = false
+  }
+
+  assert {
+    condition     = length(aws_nat_gateway.this) == 3
+    error_message = "production mode should create one NAT gateway per AZ"
+  }
+
+  assert {
+    condition     = length(aws_eip.nat) == 3
+    error_message = "each NAT gateway needs its own Elastic IP"
+  }
+}
+
+run "two_az_layout" {
+  command = plan
+
+  variables {
+    az_count = 2
+  }
+
+  assert {
+    condition     = length(aws_subnet.public) == 2 && length(aws_subnet.private) == 2
+    error_message = "az_count=2 should create 2 public and 2 private subnets"
+  }
+
+  assert {
+    condition     = aws_subnet.private[1].cidr_block == "10.0.11.0/24"
+    error_message = "second private subnet should be 10.0.11.0/24"
+  }
+}
+
+run "flow_log_retention_is_configurable" {
+  command = plan
+
+  variables {
+    flow_log_retention_days = 90
+  }
+
+  assert {
+    condition     = aws_cloudwatch_log_group.flow_logs.retention_in_days == 90
+    error_message = "flow-log retention should follow flow_log_retention_days"
+  }
+}
