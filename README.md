@@ -30,7 +30,7 @@ will need.
 | Path | What it is |
 |---|---|
 | `modules/vpc/` | VPC, 3 public + 3 private subnets, NAT, flow logs, EKS subnet tags. Has unit tests. |
-| `modules/eks/` | EKS cluster, KMS secrets encryption, OIDC provider, CPU + GPU node groups, core addons |
+| `modules/eks/` | EKS cluster, KMS secrets encryption, OIDC provider, CPU + GPU node groups (configurable disk sizes), core addons. Has unit tests. |
 | `modules/iam/` | IRSA roles: EBS CSI driver, and the `ai-inference` app role (S3 read-only) |
 | `environments/dev/` | The deployable root: wires the modules together, adds ECR + the model bucket |
 | `examples/ai-inference/` | Project 1's service as a workload on this cluster (IRSA service account, NLB) |
@@ -107,10 +107,10 @@ first, uncomment the backend block, and run `terraform init -migrate-state`.
 
 ## Tests
 
-No AWS account needed — the VPC module tests run against a mocked provider:
+No AWS account needed — the module tests run against mocked providers:
 
 ```bash
-make test       # terraform test: 7 passed (subnets, CIDRs, EKS tags, NAT modes, retention)
+make test       # terraform test: 11 passed (VPC 7: subnets, CIDRs, tags, NAT, retention; EKS 4: GPU group, taint, disk sizes, encryption)
 make validate   # terraform init -backend=false + validate
 make fmt        # terraform fmt -recursive
 ```
@@ -132,10 +132,13 @@ unit tests on every push.
 
 - `terraform fmt -check -recursive`: clean.
 - `terraform validate` (dev environment, `-backend=false`): **Success**.
-- `terraform test` (VPC module, mocked AWS provider): **7 passed** —
+- `terraform test` (mocked providers): **11 passed** — VPC module (7):
   subnet counts, CIDR layout, EKS discovery tags, single-NAT default,
   per-AZ NAT mode, `az_count=2` layout, flow-log retention
-  (`flow_log_retention_days`, default 30).
+  (`flow_log_retention_days`, default 30); EKS module (4): GPU node
+  group off by default, GPU taint + 100 GiB disk when enabled,
+  configurable disk sizes (`general_disk_size_gb` /
+  `gpu_disk_size_gb`), KMS secrets encryption with key rotation.
 - Example workload YAML: parsed and checked (Namespace, ServiceAccount,
   Deployment, Service).
 - `terraform plan` / `apply` were **not** run in this environment (no AWS
