@@ -124,6 +124,7 @@ resource "aws_eks_node_group" "general" {
   subnet_ids      = var.private_subnet_ids
   instance_types  = var.general_instance_types
   capacity_type   = "ON_DEMAND"
+  disk_size       = var.general_disk_size_gb
 
   scaling_config {
     desired_size = var.general_desired_size
@@ -161,6 +162,7 @@ resource "aws_eks_node_group" "gpu" {
   instance_types  = var.gpu_instance_types
   capacity_type   = "ON_DEMAND"
   ami_type        = "AL2_x86_64_GPU"
+  disk_size       = var.gpu_disk_size_gb
 
   scaling_config {
     desired_size = var.gpu_desired_size

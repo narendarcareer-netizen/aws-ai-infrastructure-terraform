@@ -65,6 +65,17 @@ variable "general_max_size" {
   default     = 3
 }
 
+variable "general_disk_size_gb" {
+  description = "Root volume size (GiB) for general node group nodes"
+  type        = number
+  default     = 20
+
+  validation {
+    condition     = var.general_disk_size_gb >= 20
+    error_message = "EKS managed node groups require a disk size of at least 20 GiB."
+  }
+}
+
 variable "enable_gpu_node_group" {
   description = "Create the GPU node group for LLM inference (Project 3). Off by default: g5 instances are the expensive part of this stack."
   type        = bool
@@ -87,6 +98,17 @@ variable "gpu_max_size" {
   description = "Maximum node count for the GPU node group"
   type        = number
   default     = 2
+}
+
+variable "gpu_disk_size_gb" {
+  description = "Root volume size (GiB) for GPU node group nodes. Larger than the general default: LLM serving images and model caches are big."
+  type        = number
+  default     = 100
+
+  validation {
+    condition     = var.gpu_disk_size_gb >= 20
+    error_message = "EKS managed node groups require a disk size of at least 20 GiB."
+  }
 }
 
 variable "tags" {
