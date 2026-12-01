@@ -1,0 +1,88 @@
+# Unit tests for the EKS module using mocked providers.
+# Run with: terraform test (no AWS account or credentials needed).
+
+mock_provider "aws" {}
+mock_provider "tls" {}
+
+variables {
+  cluster_name       = "test-cluster"
+  vpc_id             = "vpc-0123456789abcdef0"
+  private_subnet_ids = ["subnet-private-a", "subnet-private-b"]
+  public_subnet_ids  = ["subnet-public-a", "subnet-public-b"]
+}
+
+run "gpu_node_group_disabled_by_default" {
+  command = plan
+
+  assert {
+    condition     = length(aws_eks_node_group.gpu) == 0
+    error_message = "GPU node group must not be created unless enable_gpu_node_group is true"
+  }
+
+  assert {
+    condition     = aws_eks_node_group.general.disk_size == 20
+    error_message = "general node group should default to a 20 GiB disk"
+  }
+}
+
+run "gpu_node_group_created_with_taint_when_enabled" {
+  command = plan
+
+  variables {
+    enable_gpu_node_group = true
+  }
+
+  assert {
+    condition     = length(aws_eks_node_group.gpu) == 1
+    error_message = "GPU node group should be created when enable_gpu_node_group is true"
+  }
+
+  assert {
+    condition     = one(aws_eks_node_group.gpu[0].taint).key == "nvidia.com/gpu"
+    error_message = "GPU node group must be tainted nvidia.com/gpu so CPU workloads stay off it"
+  }
+
+  assert {
+    condition     = one(aws_eks_node_group.gpu[0].taint).effect == "NO_SCHEDULE"
+    error_message = "GPU taint effect should be NO_SCHEDULE"
+  }
+
+  assert {
+    condition     = aws_eks_node_group.gpu[0].disk_size == 100
+    error_message = "GPU node group should default to a 100 GiB disk (LLM images + model cache)"
+  }
+}
+
+run "disk_sizes_are_configurable" {
+  command = plan
+
+  variables {
+    enable_gpu_node_group = true
+    general_disk_size_gb  = 30
+    gpu_disk_size_gb      = 150
+  }
+
+  assert {
+    condition     = aws_eks_node_group.general.disk_size == 30
+    error_message = "general_disk_size_gb should reach the general node group"
+  }
+
+  assert {
+    condition     = aws_eks_node_group.gpu[0].disk_size == 150
+    error_message = "gpu_disk_size_gb should reach the GPU node group"
+  }
+}
+
+run "secrets_encryption_is_enabled" {
+  command = plan
+
+  assert {
+    condition     = contains(aws_eks_cluster.this.encryption_config[0].resources, "secrets")
+    error_message = "cluster must encrypt Kubernetes secrets with the KMS key"
+  }
+
+  assert {
+    condition     = aws_kms_key.eks.enable_key_rotation == true
+    error_message = "KMS key rotation should be on"
+  }
+}

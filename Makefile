@@ -9,8 +9,9 @@ fmt: ## Format all Terraform files
 validate: ## Init (no backend) + validate the dev environment
 	cd $(ENV) && $(TF) init -backend=false && $(TF) validate
 
-test: ## Run the VPC module unit tests (mocked AWS provider, no account needed)
+test: ## Run the module unit tests (mocked providers, no account needed)
 	cd modules/vpc && $(TF) init -backend=false && $(TF) test
+	cd modules/eks && $(TF) init -backend=false && $(TF) test
 
 init: ## Init the dev environment (needs AWS credentials)
 	cd $(ENV) && $(TF) init
