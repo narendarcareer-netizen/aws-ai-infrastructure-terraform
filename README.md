@@ -31,7 +31,7 @@ will need.
 |---|---|
 | `modules/vpc/` | VPC, 3 public + 3 private subnets, NAT, flow logs, EKS subnet tags. Has unit tests. |
 | `modules/eks/` | EKS cluster, KMS secrets encryption, OIDC provider, CPU + GPU node groups (configurable disk sizes), core addons. Has unit tests. |
-| `modules/iam/` | IRSA roles: EBS CSI driver, and the `ai-inference` app role (S3 read-only) |
+| `modules/iam/` | IRSA roles: EBS CSI driver, and the `ai-inference` app role (S3 read-only; trusted namespace/SA configurable). Has unit tests. |
 | `environments/dev/` | The deployable root: wires the modules together, adds ECR + the model bucket |
 | `examples/ai-inference/` | Project 1's service as a workload on this cluster (IRSA service account, NLB) |
 
@@ -110,7 +110,7 @@ first, uncomment the backend block, and run `terraform init -migrate-state`.
 No AWS account needed — the module tests run against mocked providers:
 
 ```bash
-make test       # terraform test: 11 passed (VPC 7: subnets, CIDRs, tags, NAT, retention; EKS 4: GPU group, taint, disk sizes, encryption)
+make test       # terraform test: 15 passed (VPC 7: subnets, CIDRs, tags, NAT, retention; EKS 4: GPU group, taint, disk sizes, encryption; IAM 4: IRSA subjects, S3 read-only scope)
 make validate   # terraform init -backend=false + validate
 make fmt        # terraform fmt -recursive
 ```
@@ -125,20 +125,28 @@ unit tests on every push.
 | `terraform apply` fails creating the node group | Service quota for the instance type in the region — request an increase, or pick another type |
 | Nodes never join the cluster | Node role policies missing, or the private subnets have no NAT route (check flow logs) |
 | LoadBalancer service stuck `<pending>` | Subnet tags missing/mismatched — public subnets need `kubernetes.io/role/elb=1` and the cluster tag must match the cluster name exactly |
-| Pods can't read the model bucket | The service account annotation `eks.amazonaws.com/role-arn` must equal `terraform output ai_inference_role_arn`, and the SA must be `ai/ai-inference` (the IRSA trust is bound to that exact name) |
+| Pods can't read the model bucket | The service account annotation `eks.amazonaws.com/role-arn` must equal `terraform output ai_inference_role_arn`, and the SA must match the IRSA trust (`ai/ai-inference` by default; set `ai_inference_namespace` / `ai_inference_service_account` in the iam module if yours differs) |
 | GPU pods stuck `Pending` | GPU node group is off, or the pod lacks the `nvidia.com/gpu` toleration / resource request |
 
 ## Verified on this build
 
 - `terraform fmt -check -recursive`: clean.
 - `terraform validate` (dev environment, `-backend=false`): **Success**.
-- `terraform test` (mocked providers): **11 passed** — VPC module (7):
+- `terraform test` (mocked providers): **15 passed** — VPC module (7):
   subnet counts, CIDR layout, EKS discovery tags, single-NAT default,
   per-AZ NAT mode, `az_count=2` layout, flow-log retention
   (`flow_log_retention_days`, default 30); EKS module (4): GPU node
   group off by default, GPU taint + 100 GiB disk when enabled,
   configurable disk sizes (`general_disk_size_gb` /
-  `gpu_disk_size_gb`), KMS secrets encryption with key rotation.
+  `gpu_disk_size_gb`), KMS secrets encryption with key rotation;
+  IAM module (4): ai-inference IRSA trust binds the default
+  `ai/ai-inference` service account with the `sts.amazonaws.com`
+  audience, the trusted subject follows
+  `ai_inference_namespace` / `ai_inference_service_account`, the S3
+  policy stays read-only (`GetObject` on `bucket/*`, `ListBucket` on
+  the bucket), and the EBS CSI role trusts
+  `kube-system/ebs-csi-controller-sa` with the AWS-managed driver
+  policy attached.
 - Example workload YAML: parsed and checked (Namespace, ServiceAccount,
   Deployment, Service).
 - `terraform plan` / `apply` were **not** run in this environment (no AWS

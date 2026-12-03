@@ -48,7 +48,9 @@ resource "aws_iam_role_policy_attachment" "ebs_csi" {
 
 # --- IRSA: ai-inference app -------------------------------------------------
 # The inference pods (Project 1's service) read model artifacts from S3.
-# Bound to the ai-inference service account in the ai namespace.
+# Bound to the ai-inference service account in the ai namespace by default;
+# override ai_inference_namespace / ai_inference_service_account if the
+# workload runs under a different namespace or service account name.
 
 resource "aws_iam_role" "ai_inference" {
   name = "${var.cluster_name}-ai-inference"
@@ -63,7 +65,7 @@ resource "aws_iam_role" "ai_inference" {
       }
       Condition = {
         StringEquals = {
-          "${local.oidc_host}:sub" = "system:serviceaccount:ai:ai-inference"
+          "${local.oidc_host}:sub" = "system:serviceaccount:${var.ai_inference_namespace}:${var.ai_inference_service_account}"
           "${local.oidc_host}:aud" = "sts.amazonaws.com"
         }
       }

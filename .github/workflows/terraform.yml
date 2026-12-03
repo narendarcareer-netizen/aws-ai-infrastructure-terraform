@@ -30,3 +30,8 @@ jobs:
         run: |
           terraform init -backend=false
           terraform test
+      - name: Unit tests (IAM module, mocked provider)
+        working-directory: modules/iam
+        run: |
+          terraform init -backend=false
+          terraform test
