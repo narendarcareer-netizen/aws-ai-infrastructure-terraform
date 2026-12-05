@@ -22,6 +22,17 @@ variable "enable_gpu_node_group" {
   default     = false
 }
 
+variable "ecr_image_tag_mutability" {
+  description = "ECR tag mutability for the ai-inference repo. IMMUTABLE stops a pushed tag from being overwritten (safer for SHA-tagged CI deploys); MUTABLE is friendlier while iterating in dev."
+  type        = string
+  default     = "MUTABLE"
+
+  validation {
+    condition     = contains(["MUTABLE", "IMMUTABLE"], var.ecr_image_tag_mutability)
+    error_message = "ecr_image_tag_mutability must be MUTABLE or IMMUTABLE."
+  }
+}
+
 variable "tags" {
   description = "Tags applied to every resource"
   type        = map(string)

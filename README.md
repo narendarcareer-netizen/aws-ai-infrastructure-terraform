@@ -32,7 +32,7 @@ will need.
 | `modules/vpc/` | VPC, 3 public + 3 private subnets, NAT, flow logs, EKS subnet tags. Has unit tests. |
 | `modules/eks/` | EKS cluster, KMS secrets encryption, OIDC provider, CPU + GPU node groups (configurable disk sizes), core addons. Has unit tests. |
 | `modules/iam/` | IRSA roles: EBS CSI driver, and the `ai-inference` app role (S3 read-only; trusted namespace/SA configurable). Has unit tests. |
-| `environments/dev/` | The deployable root: wires the modules together, adds ECR + the model bucket |
+| `environments/dev/` | The deployable root: wires the modules together, adds ECR (tag mutability via `ecr_image_tag_mutability`) + the model bucket. Has unit tests. |
 | `examples/ai-inference/` | Project 1's service as a workload on this cluster (IRSA service account, NLB) |
 
 ## Design decisions worth knowing
@@ -110,7 +110,7 @@ first, uncomment the backend block, and run `terraform init -migrate-state`.
 No AWS account needed — the module tests run against mocked providers:
 
 ```bash
-make test       # terraform test: 15 passed (VPC 7: subnets, CIDRs, tags, NAT, retention; EKS 4: GPU group, taint, disk sizes, encryption; IAM 4: IRSA subjects, S3 read-only scope)
+make test       # terraform test: 19 passed (VPC 7: subnets, CIDRs, tags, NAT, retention; EKS 4: GPU group, taint, disk sizes, encryption; IAM 4: IRSA subjects, S3 read-only scope; dev env 4: S3 hardening, ECR settings, addon wiring)
 make validate   # terraform init -backend=false + validate
 make fmt        # terraform fmt -recursive
 ```
@@ -132,7 +132,7 @@ unit tests on every push.
 
 - `terraform fmt -check -recursive`: clean.
 - `terraform validate` (dev environment, `-backend=false`): **Success**.
-- `terraform test` (mocked providers): **15 passed** — VPC module (7):
+- `terraform test` (mocked providers): **19 passed** — VPC module (7):
   subnet counts, CIDR layout, EKS discovery tags, single-NAT default,
   per-AZ NAT mode, `az_count=2` layout, flow-log retention
   (`flow_log_retention_days`, default 30); EKS module (4): GPU node
@@ -146,7 +146,11 @@ unit tests on every push.
   policy stays read-only (`GetObject` on `bucket/*`, `ListBucket` on
   the bucket), and the EBS CSI role trusts
   `kube-system/ebs-csi-controller-sa` with the AWS-managed driver
-  policy attached.
+  policy attached; dev environment (4): model bucket is versioned +
+  AES256-encrypted + fully private, ECR scans on push with a keep-10
+  lifecycle policy, tag mutability follows
+  `ecr_image_tag_mutability` (default `MUTABLE`), and the EBS CSI
+  addon targets this cluster.
 - Example workload YAML: parsed and checked (Namespace, ServiceAccount,
   Deployment, Service).
 - `terraform plan` / `apply` were **not** run in this environment (no AWS

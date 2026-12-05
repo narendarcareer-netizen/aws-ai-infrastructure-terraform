@@ -35,3 +35,8 @@ jobs:
         run: |
           terraform init -backend=false
           terraform test
+      - name: Unit tests (dev environment, mocked providers)
+        working-directory: environments/dev
+        run: |
+          terraform init -backend=false
+          terraform test

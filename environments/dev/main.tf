@@ -78,7 +78,7 @@ resource "aws_eks_addon" "ebs_csi" {
 # Container registry for the Project 1 inference image.
 resource "aws_ecr_repository" "ai_inference" {
   name                 = "ai-inference"
-  image_tag_mutability = "MUTABLE"
+  image_tag_mutability = var.ecr_image_tag_mutability
 
   image_scanning_configuration {
     scan_on_push = true
