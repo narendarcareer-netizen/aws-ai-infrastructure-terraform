@@ -65,6 +65,17 @@ variable "general_max_size" {
   default     = 3
 }
 
+variable "general_capacity_type" {
+  description = "Capacity type for the general node group. SPOT cuts cost ~60-70% for fault-tolerant CPU workloads; ON_DEMAND for anything that must stay up."
+  type        = string
+  default     = "ON_DEMAND"
+
+  validation {
+    condition     = contains(["ON_DEMAND", "SPOT"], var.general_capacity_type)
+    error_message = "general_capacity_type must be ON_DEMAND or SPOT."
+  }
+}
+
 variable "general_disk_size_gb" {
   description = "Root volume size (GiB) for general node group nodes"
   type        = number
@@ -98,6 +109,17 @@ variable "gpu_max_size" {
   description = "Maximum node count for the GPU node group"
   type        = number
   default     = 2
+}
+
+variable "gpu_capacity_type" {
+  description = "Capacity type for the GPU node group. SPOT g5 instances are much cheaper for batch inference, but can be reclaimed — keep ON_DEMAND for latency-sensitive serving."
+  type        = string
+  default     = "ON_DEMAND"
+
+  validation {
+    condition     = contains(["ON_DEMAND", "SPOT"], var.gpu_capacity_type)
+    error_message = "gpu_capacity_type must be ON_DEMAND or SPOT."
+  }
 }
 
 variable "gpu_disk_size_gb" {

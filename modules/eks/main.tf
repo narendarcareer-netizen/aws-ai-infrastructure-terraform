@@ -123,7 +123,7 @@ resource "aws_eks_node_group" "general" {
   node_role_arn   = aws_iam_role.node.arn
   subnet_ids      = var.private_subnet_ids
   instance_types  = var.general_instance_types
-  capacity_type   = "ON_DEMAND"
+  capacity_type   = var.general_capacity_type
   disk_size       = var.general_disk_size_gb
 
   scaling_config {
@@ -160,7 +160,7 @@ resource "aws_eks_node_group" "gpu" {
   node_role_arn   = aws_iam_role.node.arn
   subnet_ids      = var.private_subnet_ids
   instance_types  = var.gpu_instance_types
-  capacity_type   = "ON_DEMAND"
+  capacity_type   = var.gpu_capacity_type
   ami_type        = "AL2_x86_64_GPU"
   disk_size       = var.gpu_disk_size_gb
 

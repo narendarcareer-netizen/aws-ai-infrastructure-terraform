@@ -30,7 +30,7 @@ will need.
 | Path | What it is |
 |---|---|
 | `modules/vpc/` | VPC, 3 public + 3 private subnets, NAT, flow logs, EKS subnet tags. Has unit tests. |
-| `modules/eks/` | EKS cluster, KMS secrets encryption, OIDC provider, CPU + GPU node groups (configurable disk sizes), core addons. Has unit tests. |
+| `modules/eks/` | EKS cluster, KMS secrets encryption, OIDC provider, CPU + GPU node groups (configurable disk sizes and capacity type), core addons. Has unit tests. |
 | `modules/iam/` | IRSA roles: EBS CSI driver, and the `ai-inference` app role (S3 read-only; trusted namespace/SA configurable). Has unit tests. |
 | `environments/dev/` | The deployable root: wires the modules together, adds ECR (tag mutability via `ecr_image_tag_mutability`) + the model bucket. Has unit tests. |
 | `examples/ai-inference/` | Project 1's service as a workload on this cluster (IRSA service account, NLB) |
@@ -110,7 +110,7 @@ first, uncomment the backend block, and run `terraform init -migrate-state`.
 No AWS account needed — the module tests run against mocked providers:
 
 ```bash
-make test       # terraform test: 19 passed (VPC 7: subnets, CIDRs, tags, NAT, retention; EKS 4: GPU group, taint, disk sizes, encryption; IAM 4: IRSA subjects, S3 read-only scope; dev env 4: S3 hardening, ECR settings, addon wiring)
+make test       # terraform test: 21 passed (VPC 7: subnets, CIDRs, tags, NAT, retention; EKS 6: GPU group, taint, disk sizes, capacity type, encryption; IAM 4: IRSA subjects, S3 read-only scope; dev env 4: S3 hardening, ECR settings, addon wiring)
 make validate   # terraform init -backend=false + validate
 make fmt        # terraform fmt -recursive
 ```
@@ -132,13 +132,15 @@ unit tests on every push.
 
 - `terraform fmt -check -recursive`: clean.
 - `terraform validate` (dev environment, `-backend=false`): **Success**.
-- `terraform test` (mocked providers): **19 passed** — VPC module (7):
+- `terraform test` (mocked providers): **21 passed** — VPC module (7):
   subnet counts, CIDR layout, EKS discovery tags, single-NAT default,
   per-AZ NAT mode, `az_count=2` layout, flow-log retention
-  (`flow_log_retention_days`, default 30); EKS module (4): GPU node
+  (`flow_log_retention_days`, default 30); EKS module (6): GPU node
   group off by default, GPU taint + 100 GiB disk when enabled,
   configurable disk sizes (`general_disk_size_gb` /
-  `gpu_disk_size_gb`), KMS secrets encryption with key rotation;
+  `gpu_disk_size_gb`), configurable capacity type
+  (`general_capacity_type` / `gpu_capacity_type`, ON_DEMAND default,
+  SPOT allowed), KMS secrets encryption with key rotation;
   IAM module (4): ai-inference IRSA trust binds the default
   `ai/ai-inference` service account with the `sts.amazonaws.com`
   audience, the trusted subject follows

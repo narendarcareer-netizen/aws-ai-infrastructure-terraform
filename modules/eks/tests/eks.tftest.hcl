@@ -73,6 +73,44 @@ run "disk_sizes_are_configurable" {
   }
 }
 
+run "capacity_type_defaults_to_on_demand" {
+  command = plan
+
+  variables {
+    enable_gpu_node_group = true
+  }
+
+  assert {
+    condition     = aws_eks_node_group.general.capacity_type == "ON_DEMAND"
+    error_message = "general node group should default to ON_DEMAND capacity"
+  }
+
+  assert {
+    condition     = aws_eks_node_group.gpu[0].capacity_type == "ON_DEMAND"
+    error_message = "GPU node group should default to ON_DEMAND capacity"
+  }
+}
+
+run "capacity_type_is_configurable_per_node_group" {
+  command = plan
+
+  variables {
+    enable_gpu_node_group = true
+    general_capacity_type = "SPOT"
+    gpu_capacity_type     = "SPOT"
+  }
+
+  assert {
+    condition     = aws_eks_node_group.general.capacity_type == "SPOT"
+    error_message = "general_capacity_type should reach the general node group"
+  }
+
+  assert {
+    condition     = aws_eks_node_group.gpu[0].capacity_type == "SPOT"
+    error_message = "gpu_capacity_type should reach the GPU node group"
+  }
+}
+
 run "secrets_encryption_is_enabled" {
   command = plan
 
