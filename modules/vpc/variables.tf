@@ -43,6 +43,17 @@ variable "flow_log_retention_days" {
   }
 }
 
+variable "flow_log_traffic_type" {
+  description = "Which traffic the VPC flow log captures. ALL is the debugging default; REJECT keeps only denied traffic (cheaper, quieter) once the network is stable."
+  type        = string
+  default     = "ALL"
+
+  validation {
+    condition     = contains(["ACCEPT", "REJECT", "ALL"], var.flow_log_traffic_type)
+    error_message = "flow_log_traffic_type must be ACCEPT, REJECT, or ALL."
+  }
+}
+
 variable "tags" {
   description = "Tags applied to every resource"
   type        = map(string)

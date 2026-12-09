@@ -112,3 +112,25 @@ run "flow_log_retention_is_configurable" {
     error_message = "flow-log retention should follow flow_log_retention_days"
   }
 }
+
+run "flow_log_captures_all_traffic_by_default" {
+  command = plan
+
+  assert {
+    condition     = aws_flow_log.this.traffic_type == "ALL"
+    error_message = "flow logs should capture ALL traffic by default"
+  }
+}
+
+run "flow_log_traffic_type_is_configurable" {
+  command = plan
+
+  variables {
+    flow_log_traffic_type = "REJECT"
+  }
+
+  assert {
+    condition     = aws_flow_log.this.traffic_type == "REJECT"
+    error_message = "flow-log traffic type should follow flow_log_traffic_type"
+  }
+}
