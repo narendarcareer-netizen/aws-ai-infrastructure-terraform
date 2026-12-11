@@ -111,6 +111,44 @@ run "capacity_type_is_configurable_per_node_group" {
   }
 }
 
+run "cluster_log_types_default_to_all_five" {
+  command = plan
+
+  assert {
+    condition     = length(aws_eks_cluster.this.enabled_cluster_log_types) == 5
+    error_message = "cluster should log all five control-plane types by default"
+  }
+
+  assert {
+    condition = alltrue([
+      for t in ["api", "audit", "authenticator", "controllerManager", "scheduler"] :
+      contains(aws_eks_cluster.this.enabled_cluster_log_types, t)
+    ])
+    error_message = "default cluster log types should be api, audit, authenticator, controllerManager, scheduler"
+  }
+}
+
+run "cluster_log_types_are_configurable" {
+  command = plan
+
+  variables {
+    cluster_log_types = ["api", "audit"]
+  }
+
+  assert {
+    condition     = length(aws_eks_cluster.this.enabled_cluster_log_types) == 2
+    error_message = "cluster_log_types override should reach the cluster"
+  }
+
+  assert {
+    condition = alltrue([
+      for t in ["api", "audit"] :
+      contains(aws_eks_cluster.this.enabled_cluster_log_types, t)
+    ])
+    error_message = "cluster should log only api and audit when configured so"
+  }
+}
+
 run "secrets_encryption_is_enabled" {
   command = plan
 

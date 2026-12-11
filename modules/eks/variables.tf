@@ -14,6 +14,20 @@ variable "cluster_version" {
   }
 }
 
+variable "cluster_log_types" {
+  description = "EKS control-plane log types sent to CloudWatch. All five by default; trim to e.g. [\"api\", \"audit\"] to cut log volume and cost in a dev cluster."
+  type        = list(string)
+  default     = ["api", "audit", "authenticator", "controllerManager", "scheduler"]
+
+  validation {
+    condition = length(var.cluster_log_types) > 0 && alltrue([
+      for t in var.cluster_log_types :
+      contains(["api", "audit", "authenticator", "controllerManager", "scheduler"], t)
+    ])
+    error_message = "cluster_log_types must be a non-empty list drawn from api, audit, authenticator, controllerManager, scheduler."
+  }
+}
+
 variable "vpc_id" {
   description = "ID of the VPC the cluster runs in"
   type        = string
